@@ -1,11 +1,377 @@
+
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>My Site</title>
-  </head>
-  <body>
-    <h1>Hello, world!</h1>
-  </body>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rumble Games</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #10121c;
+    color: white;
+}
+
+header {
+    background: #191d2d;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.logo {
+    font-size: 28px;
+    font-weight: bold;
+    color: #00d9ff;
+}
+
+.search {
+    padding: 12px;
+    border-radius: 8px;
+    border: none;
+    width: 250px;
+    font-size: 15px;
+}
+
+.hero {
+    text-align: center;
+    padding: 55px 20px;
+    background: linear-gradient(135deg,#182b55,#552b85);
+}
+
+.hero h1 {
+    font-size: 42px;
+    margin-bottom: 10px;
+}
+
+.hero p {
+    color: #ddd;
+}
+
+.games {
+    padding: 30px;
+}
+
+.games h2 {
+    color: #00d9ff;
+}
+
+.game-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(190px,1fr));
+    gap: 20px;
+}
+
+.game-card {
+    background: #20263a;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    transition: 0.2s;
+}
+
+.game-card:hover {
+    transform: translateY(-5px);
+    background: #303a57;
+}
+
+.game-icon {
+    font-size: 55px;
+}
+
+.game-card h3 {
+    margin: 12px 0;
+}
+
+button {
+    background: #00bde9;
+    color: #08111c;
+    border: none;
+    border-radius: 7px;
+    padding: 11px 20px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #65e4ff;
+}
+
+#gameArea {
+    display: none;
+    text-align: center;
+    padding: 30px;
+    background: #191d2d;
+    margin: 25px;
+    border-radius: 15px;
+    min-height: 220px;
+}
+
+#gameArea button {
+    margin: 5px;
+}
+
+footer {
+    text-align: center;
+    padding: 30px;
+    color: #888;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">⚡ RUMBLE GAMES</div>
+    <input class="search" id="search"
+    placeholder="Search games..." oninput="searchGames()">
+</header>
+
+<section class="hero">
+    <h1>WELCOME TO RUMBLE GAMES</h1>
+    <p>Play awesome games. Have fun. Challenge yourself.</p>
+    <button onclick="document.getElementById('gameList').scrollIntoView()">
+        PLAY NOW
+    </button>
+</section>
+
+<section class="games" id="gameList">
+    <h2>🔥 Popular Games</h2>
+
+    <div class="game-grid" id="gameGrid">
+
+        <div class="game-card" data-name="number guess">
+            <div class="game-icon">🔢</div>
+            <h3>Number Guess</h3>
+            <button onclick="startGame('guess')">Play Game</button>
+        </div>
+
+        <div class="game-card" data-name="click challenge">
+            <div class="game-icon">👆</div>
+            <h3>Click Challenge</h3>
+            <button onclick="startGame('click')">Play Game</button>
+        </div>
+
+        <div class="game-card" data-name="reaction test">
+            <div class="game-icon">⚡</div>
+            <h3>Reaction Test</h3>
+            <button onclick="startGame('reaction')">Play Game</button>
+        </div>
+
+        <div class="game-card" data-name="rock paper scissors">
+            <div class="game-icon">✊</div>
+            <h3>Rock Paper Scissors</h3>
+            <button onclick="startGame('rps')">Play Game</button>
+        </div>
+
+        <div class="game-card" data-name="math challenge">
+            <div class="game-icon">🧠</div>
+            <h3>Math Challenge</h3>
+            <button onclick="startGame('math')">Play Game</button>
+        </div>
+
+        <div class="game-card" data-name="coin flip">
+            <div class="game-icon">🪙</div>
+            <h3>Coin Flip</h3>
+            <button onclick="startGame('coin')">Play Game</button>
+        </div>
+
+    </div>
+</section>
+
+<div id="gameArea">
+    <h2 id="gameTitle">Game</h2>
+    <div id="gameContent"></div>
+    <br>
+    <button onclick="closeGame()">Back to Games</button>
+</div>
+
+<footer>
+    © 2026 Rumble Games | All Games in One Place
+</footer>
+
+<script>
+
+const area = document.getElementById("gameArea");
+const content = document.getElementById("gameContent");
+const title = document.getElementById("gameTitle");
+
+function startGame(game) {
+    area.style.display = "block";
+    area.scrollIntoView({behavior:"smooth"});
+    content.innerHTML = "";
+
+    if(game === "guess") {
+        title.innerText = "🔢 Number Guess";
+        let number = Math.floor(Math.random()*20)+1;
+        content.innerHTML = `
+            <p>Guess a number between 1 and 20!</p>
+            <input id="guessInput" type="number">
+            <button onclick="checkGuess(${number})">Guess</button>
+            <p id="guessResult"></p>
+        `;
+    }
+
+    if(game === "click") {
+        title.innerText = "👆 Click Challenge";
+        let clicks = 0;
+        content.innerHTML = `
+            <h2 id="clickCount">Clicks: 0</h2>
+            <button id="clickButton">CLICK ME!</button>
+            <p>How many clicks can you get?</p>
+        `;
+        document.getElementById("clickButton").onclick = () => {
+            clicks++;
+            document.getElementById("clickCount").innerText =
+                "Clicks: " + clicks;
+        };
+    }
+
+    if(game === "reaction") {
+        title.innerText = "⚡ Reaction Test";
+        content.innerHTML = `
+            <p>Press start and wait for the screen to turn green.</p>
+            <button onclick="reactionStart()">Start</button>
+            <div id="reactionBox" style="padding:35px;background:#303a57;margin:20px;border-radius:10px">
+                WAIT...
+            </div>
+            <p id="reactionResult"></p>
+        `;
+    }
+
+    if(game === "rps") {
+        title.innerText = "✊ Rock Paper Scissors";
+        content.innerHTML = `
+            <p>Choose your move!</p>
+            <button onclick="playRPS('Rock')">✊ Rock</button>
+            <button onclick="playRPS('Paper')">✋ Paper</button>
+            <button onclick="playRPS('Scissors')">✌️ Scissors</button>
+            <h3 id="rpsResult"></h3>
+        `;
+    }
+
+    if(game === "math") {
+        title.innerText = "🧠 Math Challenge";
+        let a = Math.floor(Math.random()*12)+1;
+        let b = Math.floor(Math.random()*12)+1;
+        content.innerHTML = `
+            <h2>${a} + ${b} = ?</h2>
+            <input type="number" id="mathInput">
+            <button onclick="checkMath(${a+b})">Submit</button>
+            <p id="mathResult"></p>
+            <button onclick="startGame('math')">New Question</button>
+        `;
+    }
+
+    if(game === "coin") {
+        title.innerText = "🪙 Coin Flip";
+        content.innerHTML = `
+            <h2>Heads or Tails?</h2>
+            <button onclick="flipCoin()">FLIP COIN</button>
+            <h1 id="coinResult">🪙</h1>
+        `;
+    }
+}
+
+function checkGuess(number) {
+    let guess = Number(document.getElementById("guessInput").value);
+    let result = document.getElementById("guessResult");
+
+    if(guess === number) result.innerText = "🎉 YOU GOT IT!";
+    else if(guess < number) result.innerText = "Too low! Try again.";
+    else result.innerText = "Too high! Try again.";
+}
+
+function playRPS(choice) {
+    let choices = ["Rock","Paper","Scissors"];
+    let computer = choices[Math.floor(Math.random()*3)];
+    let result = "It's a tie!";
+
+    if(choice !== computer) {
+        if(
+            (choice==="Rock" && computer==="Scissors") ||
+            (choice==="Paper" && computer==="Rock") ||
+            (choice==="Scissors" && computer==="Paper")
+        ) result = "You win!";
+        else result = "Computer wins!";
+    }
+
+    document.getElementById("rpsResult").innerText =
+        "You: " + choice + " | Computer: " + computer + " | " + result;
+}
+
+function checkMath(answer) {
+    let guess = Number(document.getElementById("mathInput").value);
+    document.getElementById("mathResult").innerText =
+        guess === answer ? "🎉 Correct!" : "❌ Try again!";
+}
+
+function flipCoin() {
+    document.getElementById("coinResult").innerText =
+        Math.random() < 0.5 ? "HEADS!" : "TAILS!";
+}
+
+let reactionTimer;
+let reactionReady = false;
+let reactionStartTime = 0;
+
+function reactionStart() {
+    let box = document.getElementById("reactionBox");
+    let result = document.getElementById("reactionResult");
+
+    clearTimeout(reactionTimer);
+    reactionReady = false;
+    box.style.background = "#303a57";
+    box.innerText = "WAIT...";
+    result.innerText = "";
+
+    reactionTimer = setTimeout(() => {
+        reactionReady = true;
+        reactionStartTime = Date.now();
+        box.style.background = "#00aa55";
+        box.innerText = "CLICK NOW!";
+    }, 1500 + Math.random()*3000);
+
+    box.onclick = () => {
+        if(!reactionReady) {
+            clearTimeout(reactionTimer);
+            box.innerText = "Too early! Try again.";
+            result.innerText = "";
+            reactionReady = false;
+            return;
+        }
+
+        let time = Date.now()-reactionStartTime;
+        result.innerText = "Your reaction time: " + time + " ms";
+        reactionReady = false;
+    };
+}
+
+function closeGame() {
+    area.style.display = "none";
+}
+
+function searchGames() {
+    let search = document.getElementById("search").value.toLowerCase();
+    let cards = document.querySelectorAll(".game-card");
+
+    cards.forEach(card => {
+        card.style.display =
+            card.dataset.name.includes(search) ? "block" : "none";
+    });
+}
+
+</script>
+
+</body>
 </html>
