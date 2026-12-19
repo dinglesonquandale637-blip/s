@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,9 +7,7 @@
 <title>Rumble Games</title>
 
 <style>
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
     margin: 0;
@@ -47,33 +46,22 @@ header {
     background: linear-gradient(135deg,#182b55,#552b85);
 }
 
-.hero h1 {
-    font-size: 42px;
-    margin-bottom: 10px;
-}
+.hero h1 { font-size: 42px; }
 
-.hero p {
-    color: #ddd;
-}
+.games { padding: 30px; }
 
-.games {
-    padding: 30px;
-}
-
-.games h2 {
-    color: #00d9ff;
-}
+.games h2 { color: #00d9ff; }
 
 .game-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit,minmax(190px,1fr));
+    grid-template-columns: repeat(auto-fit,minmax(230px,1fr));
     gap: 20px;
 }
 
 .game-card {
     background: #20263a;
     border-radius: 12px;
-    padding: 20px;
+    padding: 25px;
     text-align: center;
     transition: 0.2s;
 }
@@ -83,13 +71,9 @@ header {
     background: #303a57;
 }
 
-.game-icon {
-    font-size: 55px;
-}
+.game-icon { font-size: 65px; }
 
-.game-card h3 {
-    margin: 12px 0;
-}
+.game-card h3 { margin: 12px 0; }
 
 button {
     background: #00bde9;
@@ -101,22 +85,30 @@ button {
     cursor: pointer;
 }
 
-button:hover {
-    background: #65e4ff;
-}
+button:hover { background: #65e4ff; }
 
 #gameArea {
     display: none;
     text-align: center;
-    padding: 30px;
+    padding: 25px;
     background: #191d2d;
     margin: 25px;
     border-radius: 15px;
-    min-height: 220px;
 }
 
-#gameArea button {
-    margin: 5px;
+canvas {
+    background: #101827;
+    width: 100%;
+    max-width: 850px;
+    border: 3px solid #00d9ff;
+    border-radius: 10px;
+    display: block;
+    margin: 20px auto;
+}
+
+.game-controls {
+    color: #aaa;
+    margin: 10px;
 }
 
 footer {
@@ -124,7 +116,6 @@ footer {
     padding: 30px;
     color: #888;
 }
-
 </style>
 </head>
 
@@ -149,40 +140,18 @@ footer {
 
     <div class="game-grid" id="gameGrid">
 
-        <div class="game-card" data-name="number guess">
-            <div class="game-icon">🔢</div>
-            <h3>Number Guess</h3>
-            <button onclick="startGame('guess')">Play Game</button>
+        <div class="game-card" data-name="geometry dash geo dash">
+            <div class="game-icon">🟦</div>
+            <h3>Geometry Dash</h3>
+            <p>Jump over obstacles and beat your high score!</p>
+            <button onclick="startGame('geo')">PLAY GAME</button>
         </div>
 
-        <div class="game-card" data-name="click challenge">
-            <div class="game-icon">👆</div>
-            <h3>Click Challenge</h3>
-            <button onclick="startGame('click')">Play Game</button>
-        </div>
-
-        <div class="game-card" data-name="reaction test">
-            <div class="game-icon">⚡</div>
-            <h3>Reaction Test</h3>
-            <button onclick="startGame('reaction')">Play Game</button>
-        </div>
-
-        <div class="game-card" data-name="rock paper scissors">
-            <div class="game-icon">✊</div>
-            <h3>Rock Paper Scissors</h3>
-            <button onclick="startGame('rps')">Play Game</button>
-        </div>
-
-        <div class="game-card" data-name="math challenge">
-            <div class="game-icon">🧠</div>
-            <h3>Math Challenge</h3>
-            <button onclick="startGame('math')">Play Game</button>
-        </div>
-
-        <div class="game-card" data-name="coin flip">
-            <div class="game-icon">🪙</div>
-            <h3>Coin Flip</h3>
-            <button onclick="startGame('coin')">Play Game</button>
+        <div class="game-card" data-name="jetpack joyride jetpack">
+            <div class="game-icon">🚀</div>
+            <h3>Jetpack Joyride</h3>
+            <p>Fly through the course and dodge obstacles!</p>
+            <button onclick="startGame('jetpack')">PLAY GAME</button>
         </div>
 
     </div>
@@ -190,9 +159,14 @@ footer {
 
 <div id="gameArea">
     <h2 id="gameTitle">Game</h2>
-    <div id="gameContent"></div>
-    <br>
-    <button onclick="closeGame()">Back to Games</button>
+    <h3 id="score">Score: 0</h3>
+
+    <canvas id="canvas" width="850" height="400"></canvas>
+
+    <p class="game-controls" id="instructions"></p>
+
+    <button onclick="restartGame()">RESTART</button>
+    <button onclick="closeGame()">BACK TO GAMES</button>
 </div>
 
 <footer>
@@ -202,162 +176,281 @@ footer {
 <script>
 
 const area = document.getElementById("gameArea");
-const content = document.getElementById("gameContent");
-const title = document.getElementById("gameTitle");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
 
-function startGame(game) {
+let game = "";
+let running = false;
+let score = 0;
+let animation;
+let lastTime = 0;
+let obstacles = [];
+
+let player = {
+    x: 100,
+    y: 300,
+    size: 35,
+    velocity: 0
+};
+
+let holding = false;
+
+function startGame(type) {
+    game = type;
     area.style.display = "block";
     area.scrollIntoView({behavior:"smooth"});
-    content.innerHTML = "";
+    restartGame();
+}
 
-    if(game === "guess") {
-        title.innerText = "🔢 Number Guess";
-        let number = Math.floor(Math.random()*20)+1;
-        content.innerHTML = `
-            <p>Guess a number between 1 and 20!</p>
-            <input id="guessInput" type="number">
-            <button onclick="checkGuess(${number})">Guess</button>
-            <p id="guessResult"></p>
-        `;
+function restartGame() {
+    cancelAnimationFrame(animation);
+
+    score = 0;
+    obstacles = [];
+    lastTime = 0;
+    running = true;
+    holding = false;
+
+    player.y = game === "geo" ? 300 : 180;
+    player.velocity = 0;
+
+    document.getElementById("score").innerText = "Score: 0";
+
+    if(game === "geo") {
+        document.getElementById("gameTitle").innerText = "🟦 Geometry Dash";
+        document.getElementById("instructions").innerText =
+            "Press SPACE, UP, or click to jump!";
+    } else {
+        document.getElementById("gameTitle").innerText = "🚀 Jetpack Joyride";
+        document.getElementById("instructions").innerText =
+            "Hold SPACE, UP, or click to fly. Release to fall!";
     }
 
-    if(game === "click") {
-        title.innerText = "👆 Click Challenge";
-        let clicks = 0;
-        content.innerHTML = `
-            <h2 id="clickCount">Clicks: 0</h2>
-            <button id="clickButton">CLICK ME!</button>
-            <p>How many clicks can you get?</p>
-        `;
-        document.getElementById("clickButton").onclick = () => {
-            clicks++;
-            document.getElementById("clickCount").innerText =
-                "Clicks: " + clicks;
-        };
-    }
+    animation = requestAnimationFrame(loop);
+}
 
-    if(game === "reaction") {
-        title.innerText = "⚡ Reaction Test";
-        content.innerHTML = `
-            <p>Press start and wait for the screen to turn green.</p>
-            <button onclick="reactionStart()">Start</button>
-            <div id="reactionBox" style="padding:35px;background:#303a57;margin:20px;border-radius:10px">
-                WAIT...
-            </div>
-            <p id="reactionResult"></p>
-        `;
-    }
-
-    if(game === "rps") {
-        title.innerText = "✊ Rock Paper Scissors";
-        content.innerHTML = `
-            <p>Choose your move!</p>
-            <button onclick="playRPS('Rock')">✊ Rock</button>
-            <button onclick="playRPS('Paper')">✋ Paper</button>
-            <button onclick="playRPS('Scissors')">✌️ Scissors</button>
-            <h3 id="rpsResult"></h3>
-        `;
-    }
-
-    if(game === "math") {
-        title.innerText = "🧠 Math Challenge";
-        let a = Math.floor(Math.random()*12)+1;
-        let b = Math.floor(Math.random()*12)+1;
-        content.innerHTML = `
-            <h2>${a} + ${b} = ?</h2>
-            <input type="number" id="mathInput">
-            <button onclick="checkMath(${a+b})">Submit</button>
-            <p id="mathResult"></p>
-            <button onclick="startGame('math')">New Question</button>
-        `;
-    }
-
-    if(game === "coin") {
-        title.innerText = "🪙 Coin Flip";
-        content.innerHTML = `
-            <h2>Heads or Tails?</h2>
-            <button onclick="flipCoin()">FLIP COIN</button>
-            <h1 id="coinResult">🪙</h1>
-        `;
+function jump() {
+    if(game === "geo" && running && player.y >= 299) {
+        player.velocity = -13;
     }
 }
 
-function checkGuess(number) {
-    let guess = Number(document.getElementById("guessInput").value);
-    let result = document.getElementById("guessResult");
+function keyDown(e) {
+    if(e.code === "Space" || e.code === "ArrowUp") {
+        e.preventDefault();
 
-    if(guess === number) result.innerText = "🎉 YOU GOT IT!";
-    else if(guess < number) result.innerText = "Too low! Try again.";
-    else result.innerText = "Too high! Try again.";
+        if(game === "geo") {
+            if(!e.repeat) jump();
+        } else {
+            holding = true;
+        }
+    }
 }
 
-function playRPS(choice) {
-    let choices = ["Rock","Paper","Scissors"];
-    let computer = choices[Math.floor(Math.random()*3)];
-    let result = "It's a tie!";
+function keyUp(e) {
+    if(e.code === "Space" || e.code === "ArrowUp") {
+        holding = false;
+    }
+}
 
-    if(choice !== computer) {
-        if(
-            (choice==="Rock" && computer==="Scissors") ||
-            (choice==="Paper" && computer==="Rock") ||
-            (choice==="Scissors" && computer==="Paper")
-        ) result = "You win!";
-        else result = "Computer wins!";
+document.addEventListener("keydown", keyDown);
+document.addEventListener("keyup", keyUp);
+
+canvas.addEventListener("mousedown", () => {
+    if(game === "geo") jump();
+    else holding = true;
+});
+
+canvas.addEventListener("mouseup", () => holding = false);
+canvas.addEventListener("mouseleave", () => holding = false);
+
+canvas.addEventListener("touchstart", e => {
+    e.preventDefault();
+    if(game === "geo") jump();
+    else holding = true;
+}, {passive:false});
+
+canvas.addEventListener("touchend", () => holding = false);
+
+function drawPlayer() {
+    if(game === "geo") {
+        ctx.save();
+        ctx.translate(player.x + 17, player.y + 17);
+        ctx.rotate(score / 15);
+        ctx.fillStyle = "#00eaff";
+        ctx.fillRect(-17,-17,35,35);
+        ctx.strokeStyle = "white";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(-17,-17,35,35);
+        ctx.restore();
+    } else {
+        ctx.fillStyle = "#ffcf33";
+        ctx.fillRect(player.x,player.y,35,35);
+
+        ctx.fillStyle = "#ff6600";
+        ctx.beginPath();
+        ctx.moveTo(player.x,player.y+10);
+        ctx.lineTo(player.x-25,player.y+25);
+        ctx.lineTo(player.x,player.y+30);
+        ctx.fill();
+
+        ctx.fillStyle = "white";
+        ctx.fillRect(player.x+23,player.y+7,6,6);
+    }
+}
+
+function spawnObstacle() {
+    if(game === "geo") {
+        obstacles.push({
+            x: 870,
+            y: 315,
+            w: 35,
+            h: 35,
+            type: "spike"
+        });
+    } else {
+        let y = Math.random() < 0.5 ? 50 : 300;
+
+        obstacles.push({
+            x: 870,
+            y: y,
+            w: 45,
+            h: 65,
+            type: "laser"
+        });
+    }
+}
+
+let spawnTimer = 0;
+
+function loop(timestamp) {
+    if(!running) return;
+
+    let delta = lastTime ? Math.min((timestamp-lastTime)/16.67, 2) : 1;
+    lastTime = timestamp;
+
+    ctx.clearRect(0,0,850,400);
+
+    ctx.fillStyle = "#101827";
+    ctx.fillRect(0,0,850,400);
+
+    // Background decorations
+    ctx.fillStyle = "#202e48";
+
+    for(let i=0;i<8;i++) {
+        ctx.fillRect(i*120,80,50,3);
     }
 
-    document.getElementById("rpsResult").innerText =
-        "You: " + choice + " | Computer: " + computer + " | " + result;
-}
+    if(game === "geo") {
 
-function checkMath(answer) {
-    let guess = Number(document.getElementById("mathInput").value);
-    document.getElementById("mathResult").innerText =
-        guess === answer ? "🎉 Correct!" : "❌ Try again!";
-}
+        // Ground
+        ctx.fillStyle = "#263d61";
+        ctx.fillRect(0,350,850,50);
 
-function flipCoin() {
-    document.getElementById("coinResult").innerText =
-        Math.random() < 0.5 ? "HEADS!" : "TAILS!";
-}
+        player.velocity += 0.7 * delta;
+        player.y += player.velocity * delta;
 
-let reactionTimer;
-let reactionReady = false;
-let reactionStartTime = 0;
+        if(player.y > 300) {
+            player.y = 300;
+            player.velocity = 0;
+        }
 
-function reactionStart() {
-    let box = document.getElementById("reactionBox");
-    let result = document.getElementById("reactionResult");
+    } else {
 
-    clearTimeout(reactionTimer);
-    reactionReady = false;
-    box.style.background = "#303a57";
-    box.innerText = "WAIT...";
-    result.innerText = "";
+        // Jetpack movement
+        player.velocity += (holding ? -0.65 : 0.45) * delta;
+        player.velocity = Math.max(-6,Math.min(6,player.velocity));
+        player.y += player.velocity * delta;
 
-    reactionTimer = setTimeout(() => {
-        reactionReady = true;
-        reactionStartTime = Date.now();
-        box.style.background = "#00aa55";
-        box.innerText = "CLICK NOW!";
-    }, 1500 + Math.random()*3000);
+        if(player.y < 5) player.y = 5;
+        if(player.y > 360) player.y = 360;
 
-    box.onclick = () => {
-        if(!reactionReady) {
-            clearTimeout(reactionTimer);
-            box.innerText = "Too early! Try again.";
-            result.innerText = "";
-            reactionReady = false;
+    }
+
+    drawPlayer();
+
+    // Spawn obstacles
+    spawnTimer += delta;
+
+    if(spawnTimer > (game === "geo" ? 65 : 75)) {
+        spawnObstacle();
+        spawnTimer = 0;
+    }
+
+    let speed = game === "geo" ? 6 : 5;
+
+    for(let i=obstacles.length-1;i>=0;i--) {
+        let o = obstacles[i];
+
+        o.x -= speed * delta;
+
+        if(game === "geo") {
+            ctx.fillStyle = "#ff355e";
+            ctx.beginPath();
+            ctx.moveTo(o.x,o.y+o.h);
+            ctx.lineTo(o.x+o.w/2,o.y);
+            ctx.lineTo(o.x+o.w,o.y+o.h);
+            ctx.fill();
+        } else {
+            ctx.fillStyle = "#ff3355";
+            ctx.fillRect(o.x,o.y,o.w,o.h);
+            ctx.fillStyle = "#ff99aa";
+            ctx.fillRect(o.x+5,o.y+5,o.w-10,7);
+        }
+
+        // Collision detection
+        let hit;
+
+        if(game === "geo") {
+            hit =
+                player.x+player.size > o.x+5 &&
+                player.x < o.x+o.w-5 &&
+                player.y+player.size > o.y+15;
+        } else {
+            hit =
+                player.x+35 > o.x &&
+                player.x < o.x+o.w &&
+                player.y+35 > o.y &&
+                player.y < o.y+o.h;
+        }
+
+        if(hit) {
+            gameOver();
             return;
         }
 
-        let time = Date.now()-reactionStartTime;
-        result.innerText = "Your reaction time: " + time + " ms";
-        reactionReady = false;
-    };
+        if(o.x+o.w < 0) {
+            obstacles.splice(i,1);
+            score += 1;
+            document.getElementById("score").innerText =
+                "Score: " + score;
+        }
+    }
+
+    animation = requestAnimationFrame(loop);
+}
+
+function gameOver() {
+    running = false;
+
+    ctx.fillStyle = "rgba(0,0,0,0.7)";
+    ctx.fillRect(0,0,850,400);
+
+    ctx.fillStyle = "white";
+    ctx.textAlign = "center";
+    ctx.font = "bold 48px Arial";
+    ctx.fillText("GAME OVER",425,180);
+
+    ctx.font = "24px Arial";
+    ctx.fillText("Score: " + score,425,225);
+    ctx.fillText("Press RESTART to play again",425,270);
 }
 
 function closeGame() {
+    running = false;
+    cancelAnimationFrame(animation);
     area.style.display = "none";
+    holding = false;
 }
 
 function searchGames() {
